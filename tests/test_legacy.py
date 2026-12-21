@@ -1,4 +1,5 @@
-"""``EPA_2012`` must answer exactly like python-aqi 0.6.1 did.
+"""``EPA_2012`` must answer exactly like python-aqi 0.6.1 did, except for
+the arithmetic errors listed in ``FIXED``.
 
 ``data/legacy_0_6_1.json`` was produced by 0.6.1 itself, see
 ``data/generate_legacy.py``. Whatever the newer versions of a standard
@@ -17,6 +18,10 @@ with open(os.path.join(os.path.dirname(__file__), "data", "legacy_0_6_1.json")) 
 
 CLASSES = {"epa": aqi.algos.epa.EPA_2012}
 
+# answers of 0.6.1 that were arithmetic errors, not part of the contract:
+# CO 3.3 ppm is exactly 37.5, 0.6.1 computed 37.4999... (issue 68)
+FIXED = {("epa", "co_8h", "3.3"): 38}
+
 
 class TestLegacy(unittest.TestCase):
     def test_reference_data_is_not_empty(self):
@@ -32,6 +37,7 @@ class TestLegacy(unittest.TestCase):
             for elem, grid in LEGACY[family]["iaqi"].items():
                 with self.subTest(family=family, elem=elem):
                     for cc, expected in grid.items():
+                        expected = FIXED.get((family, elem, cc), expected)
                         self.assertEqual(algo.iaqi(elem, cc), expected, (elem, cc))
 
     def test_cc(self):
