@@ -1,6 +1,16 @@
 Changelog
 =========
 
+Unreleased
+----------
+
+Fixes
+~~~~~
+
+* The IAQI interpolation is computed exactly before rounding, for every
+  algorithm. The Decimal slope 50 / 4.4 made CO 8 hour 3.3 ppm 37.4999...
+  instead of 37.5, so all EPA versions answered 37 instead of 38 (issue 68).
+
 1.1.0 (2026-11-08)
 ------------------
 

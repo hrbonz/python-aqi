@@ -182,17 +182,21 @@ class PiecewiseAQI(BaseAQI):
         # get corresponding AQI boundaries
         (aqilo, aqihi) = self.piecewise["aqi"][idx]
 
+        # equation, computed exactly: in Decimal the slope can be inexact
+        # (50 / 4.4 for CO), and a value that is exactly on an integer or on
+        # a tie can then be rounded the wrong way
+        value = (Fraction(aqihi) - Fraction(aqilo)) / (
+            Fraction(bphi) - Fraction(bplo)
+        ) * (Fraction(_cc) - Fraction(bplo)) + Fraction(aqilo)
         if self.rounding == ROUND_CEILING:
-            # computed exactly so that rounding up an exact value does not
-            # push it to the next integer
-            value = (Fraction(aqihi) - Fraction(aqilo)) / (
-                Fraction(bphi) - Fraction(bplo)
-            ) * (Fraction(_cc) - Fraction(bplo)) + Fraction(aqilo)
             return Decimal(math.ceil(value))
-
-        # equation
-        value = (aqihi - aqilo) / (bphi - bplo) * (_cc - bplo) + aqilo
-        return value.quantize(Decimal("1."), rounding=self.rounding)
+        # the quotient is exact for ties (they terminate) and far from a tie
+        # otherwise, so quantize applies self.rounding to the true value
+        with localcontext() as ctx:
+            ctx.prec = 60
+            return (Decimal(value.numerator) / Decimal(value.denominator)).quantize(
+                Decimal("1."), rounding=self.rounding
+            )
 
     def cc(self, elem, iaqi, extrapolate=False):
         if not self._check(elem):

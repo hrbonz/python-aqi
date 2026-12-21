@@ -2,6 +2,7 @@ import unittest
 from decimal import Decimal
 
 from aqi.algos.epa import EPA_2012 as AQI
+from aqi.algos.epa import EPA_2015, EPA_2024
 from aqi.constants import (
     POLLUTANT_CO_8H,
     POLLUTANT_O3_1H,
@@ -61,3 +62,10 @@ class TestEPA(unittest.TestCase):
         """Test blank breakpoints"""
         myaqi = AQI()
         self.assertEqual(myaqi.iaqi(POLLUTANT_O3_8H, "0.087"), 129)
+
+    def test_exact_interpolation(self):
+        """The interpolation is exact before rounding: CO 3.3 ppm is
+        50 / 4.4 * 3.3 = 37.5, a tie, which a Decimal slope made 37.4999..."""
+        for version in (AQI, EPA_2015, EPA_2024):
+            myaqi = version()
+            self.assertEqual(myaqi.iaqi(POLLUTANT_CO_8H, "3.3"), 38)
